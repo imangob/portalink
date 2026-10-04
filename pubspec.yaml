@@ -1,0 +1,40 @@
+name: lab_access_upjr
+description: Control de acceso docente a laboratorios UPJR (RFID + horarios AF-RG-01 / AF-RG-02).
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Estado de la app
+  provider: ^6.1.2
+  # Guardado local mientras se conecta la base de datos
+  shared_preferences: ^2.3.2
+  # Fechas en español. La versión exacta la fija flutter_localizations.
+  intl: any
+  # Calendario para elegir días
+  table_calendar: ^3.1.2
+  # Generación de los PDF AF-RG-01 y AF-RG-02
+  pdf: ^3.11.1
+  # Vista previa, impresión y descarga de PDF
+  printing: ^5.13.4
+  # Carpeta donde se guardan los PDF
+  path_provider: ^2.1.4
+  # Subida a Google Drive (vía Google Apps Script)
+  http: ^1.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
