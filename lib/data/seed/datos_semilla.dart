@@ -68,7 +68,7 @@ class DatosSemilla {
       usuario: '270',
       contrasena: '027',
       rfidUid: '270',
-      nombreCompleto: 'María Fernanda López Torres',
+      nombreCompleto: 'Erick Fernado Montecillo Olivares',
       carreraId: 'itiid',
     ),
     Docente(
