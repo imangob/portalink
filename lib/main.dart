@@ -16,8 +16,8 @@ import 'services/asistencia_service.dart';
 import 'services/auth_service.dart';
 import 'services/cierre_semanal_service.dart';
 import 'services/documentos_service.dart';
-import 'services/drive/apps_script_drive_service.dart';
 import 'services/rfid/rfid_simulado_service.dart';
+import 'services/servidor/servidor_pdf_http.dart';
 import 'state/app_controller.dart';
 
 Future<void> main() async {
@@ -43,9 +43,9 @@ Future<void> main() async {
     reservas: reservas,
     sesiones: sesiones,
     documentos: documentosRepo,
-    drive: AppsScriptDriveService(
-      urlWebApp: AppConfig.driveWebAppUrl,
-      token: AppConfig.driveToken,
+    servidor: ServidorPdfHttp(
+      url: AppConfig.servidorUrl,
+      token: AppConfig.servidorToken,
     ),
     reloj: reloj,
   );

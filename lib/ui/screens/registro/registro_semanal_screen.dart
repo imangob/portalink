@@ -19,7 +19,7 @@ import '../pdf/vista_previa_pdf_screen.dart';
 /// AF-RG-02: una hoja por laboratorio y por semana (1 a 15). Las casillas se
 /// llenan solas al pasar la credencial y las que quedan vacías se tachan al
 /// pasar la hora. Al cerrar la semana (viernes 18:00) se genera el PDF y se
-/// sube a Drive sin intervención.
+/// guarda en el servidor sin intervención.
 class RegistroSemanalScreen extends StatefulWidget {
   const RegistroSemanalScreen({super.key});
 
@@ -125,7 +125,7 @@ class _RegistroSemanalScreenState extends State<RegistroSemanalScreen> {
             FilledButton.icon(
               onPressed: _publicando ? null : () => _publicar(lab, semana),
               icon: const Icon(Icons.cloud_upload),
-              label: const Text('Descargar y subir a Drive'),
+              label: const Text('Descargar y guardar en el servidor'),
             ),
           ],
           child: Column(

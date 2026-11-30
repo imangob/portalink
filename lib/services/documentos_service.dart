@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
-import '../core/config/app_config.dart';
 import '../core/services/reloj.dart';
 import '../core/utils/fechas.dart';
+import '../core/utils/rutas_documentos.dart';
 import '../data/repositories/catalogo_repository.dart';
 import '../data/repositories/documento_repository.dart';
 import '../data/repositories/reserva_repository.dart';
@@ -11,19 +11,20 @@ import '../models/docente.dart';
 import '../models/documento_generado.dart';
 import '../models/laboratorio.dart';
 import 'archivos/guardar_archivo.dart';
-import 'drive/drive_service.dart';
 import 'pdf/pdf_af_rg_01.dart';
 import 'pdf/pdf_af_rg_02.dart';
 import 'registro_semanal.dart';
+import 'servidor/servidor_pdf_service.dart';
 
-/// Genera los PDF, los guarda (descarga) y los sube a Drive.
+/// Genera los PDF, los guarda (descarga) y los manda al servidor, donde se
+/// ordenan en Cuatrimestre / Carrera / Laboratorio / AF-RG-0X.
 class DocumentosService {
   DocumentosService({
     required this.catalogo,
     required this.reservas,
     required this.sesiones,
     required this.documentos,
-    required this.drive,
+    required this.servidor,
     required this.reloj,
   });
 
@@ -31,7 +32,7 @@ class DocumentosService {
   final ReservaRepository reservas;
   final SesionRepository sesiones;
   final DocumentoRepository documentos;
-  final DriveService drive;
+  final ServidorPdfService servidor;
   final Reloj reloj;
 
   Map<String, Docente> get _docentes =>
@@ -70,6 +71,24 @@ class DocumentosService {
         '_${slug(c.nombre)}_${c.anio}.pdf';
   }
 
+  /// Carpeta del servidor donde va el formato [tipo] de [lab].
+  List<String> carpetaDe(Laboratorio lab, String tipo) =>
+      RutasDocumentos.carpeta(
+        cuatrimestre: catalogo.cuatrimestreActual,
+        carrera: catalogo.carrera(lab.carreraId),
+        laboratorio: lab,
+        tipo: tipo,
+      );
+
+  /// Crea en el servidor todas las carpetas del cuatrimestre actual.
+  Future<bool> prepararCarpetas() => servidor.prepararCarpetas(
+        RutasDocumentos.estructura(
+          cuatrimestre: catalogo.cuatrimestreActual,
+          carreras: catalogo.carreras,
+          laboratorios: catalogo.laboratorios,
+        ),
+      );
+
   Future<DocumentoGenerado> publicarAfRg01(Laboratorio lab,
       {bool descargar = true}) async {
     return _guardarYSubir(
@@ -77,7 +96,7 @@ class DocumentosService {
       tipo: 'AF-RG-01',
       laboratorio: lab,
       nombre: nombreAfRg01(lab),
-      carpeta: '${AppConfig.carpetaDriveAfRg01}/${lab.nombre}',
+      carpeta: carpetaDe(lab, 'AF-RG-01'),
       descargar: descargar,
     );
   }
@@ -90,7 +109,7 @@ class DocumentosService {
       laboratorio: lab,
       semana: semana,
       nombre: nombreAfRg02(lab, semana),
-      carpeta: '${AppConfig.carpetaDriveAfRg02}/${lab.nombre}',
+      carpeta: carpetaDe(lab, 'AF-RG-02'),
       descargar: descargar,
     );
   }
@@ -100,7 +119,7 @@ class DocumentosService {
     required String tipo,
     required Laboratorio laboratorio,
     required String nombre,
-    required String carpeta,
+    required List<String> carpeta,
     required bool descargar,
     int? semana,
   }) async {
@@ -109,12 +128,12 @@ class DocumentosService {
     if (descargar) {
       try {
         ruta = await guardarPdfLocal(bytes,
-            subcarpeta: tipo, nombreArchivo: nombre);
+            carpeta: carpeta, nombreArchivo: nombre);
       } catch (e) {
         avisoLocal = ' No se pudo guardar en el equipo: $e';
       }
     }
-    final subida = await drive.subirPdf(
+    final subida = await servidor.guardarPdf(
         bytes: bytes, nombreArchivo: nombre, carpeta: carpeta);
     final doc = DocumentoGenerado(
       id: nombre,
@@ -122,34 +141,33 @@ class DocumentosService {
       laboratorioId: laboratorio.id,
       semana: semana,
       generadoEn: reloj.ahora(),
-      estadoDrive: subida.estado,
+      estadoServidor: subida.estado,
       rutaLocal: ruta,
-      driveUrl: subida.url,
+      rutaServidor: subida.ruta,
       mensaje: '${subida.mensaje}$avisoLocal',
     );
     await documentos.guardar(doc);
     return doc;
   }
 
-  /// Vuelve a generar y subir los PDF que no llegaron a Drive.
+  /// Vuelve a generar y mandar los PDF que no llegaron al servidor.
   Future<int> reintentarSubidas() async {
     var subidos = 0;
     final pendientes =
-        documentos.todos.where((d) => d.estadoDrive != EstadoDrive.subido);
+        documentos.todos.where((d) => d.estadoServidor != EstadoServidor.subido);
     for (final d in pendientes.toList()) {
       final lab = catalogo.laboratorio(d.laboratorioId);
       if (lab == null) continue;
       final bytes = d.tipo == 'AF-RG-01'
           ? await pdfAfRg01(lab)
           : await pdfAfRg02(lab, d.semana ?? 1);
-      final carpeta = d.tipo == 'AF-RG-01'
-          ? '${AppConfig.carpetaDriveAfRg01}/${lab.nombre}'
-          : '${AppConfig.carpetaDriveAfRg02}/${lab.nombre}';
-      final r = await drive.subirPdf(
-          bytes: bytes, nombreArchivo: d.nombreArchivo, carpeta: carpeta);
-      await documentos.guardar(
-          d.copyWith(estadoDrive: r.estado, driveUrl: r.url, mensaje: r.mensaje));
-      if (r.estado == EstadoDrive.subido) subidos++;
+      final r = await servidor.guardarPdf(
+          bytes: bytes,
+          nombreArchivo: d.nombreArchivo,
+          carpeta: carpetaDe(lab, d.tipo));
+      await documentos.guardar(d.copyWith(
+          estadoServidor: r.estado, rutaServidor: r.ruta, mensaje: r.mensaje));
+      if (r.estado == EstadoServidor.subido) subidos++;
     }
     return subidos;
   }

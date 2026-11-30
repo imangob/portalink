@@ -57,7 +57,7 @@ class _Raiz extends StatelessWidget {
 }
 
 /// Escucha el lector RFID tipo teclado, los resultados de cada lectura y los
-/// avisos automáticos (cierres de semana, subidas a Drive).
+/// avisos automáticos (cierres de semana, PDF enviados al servidor).
 class _EventosGlobales extends StatefulWidget {
   const _EventosGlobales({required this.child});
 

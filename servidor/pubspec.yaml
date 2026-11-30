@@ -1,0 +1,19 @@
+name: portalink_servidor
+description: Servidor de Portalink. Recibe los PDF AF-RG-01 y AF-RG-02 y los guarda en carpetas por cuatrimestre, carrera y laboratorio.
+publish_to: "none"
+version: 1.0.0
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  # Servidor HTTP
+  shelf: ^1.4.2
+  # Rutas de la API (/api/documentos, /api/carpetas)
+  shelf_router: ^1.1.4
+  # Unir rutas de carpetas de forma segura en Linux y Windows
+  path: ^1.9.0
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0

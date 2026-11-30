@@ -1,11 +1,12 @@
-enum EstadoDrive { subido, pendiente, sinConfigurar, error }
+/// Estado del PDF en el servidor donde se guardan todos los documentos.
+enum EstadoServidor { subido, pendiente, sinConfigurar, error }
 
-extension EstadoDriveTexto on EstadoDrive {
+extension EstadoServidorTexto on EstadoServidor {
   String get texto => switch (this) {
-        EstadoDrive.subido => 'Subido a Drive',
-        EstadoDrive.pendiente => 'Subiendo...',
-        EstadoDrive.sinConfigurar => 'Drive sin configurar',
-        EstadoDrive.error => 'Error al subir',
+        EstadoServidor.subido => 'Guardado en el servidor',
+        EstadoServidor.pendiente => 'Enviando al servidor...',
+        EstadoServidor.sinConfigurar => 'Servidor sin configurar',
+        EstadoServidor.error => 'Error al guardar en el servidor',
       };
 }
 
@@ -17,10 +18,10 @@ class DocumentoGenerado {
     required this.tipo,
     required this.laboratorioId,
     required this.generadoEn,
-    required this.estadoDrive,
+    required this.estadoServidor,
     this.semana,
     this.rutaLocal,
-    this.driveUrl,
+    this.rutaServidor,
     this.mensaje = '',
   });
 
@@ -31,16 +32,18 @@ class DocumentoGenerado {
   final String laboratorioId;
   final int? semana;
   final DateTime generadoEn;
-  final EstadoDrive estadoDrive;
+  final EstadoServidor estadoServidor;
   final String? rutaLocal;
-  final String? driveUrl;
+
+  /// Ruta dentro de la carpeta de documentos del servidor.
+  final String? rutaServidor;
   final String mensaje;
 
   String get nombreArchivo => id;
 
   DocumentoGenerado copyWith({
-    EstadoDrive? estadoDrive,
-    String? driveUrl,
+    EstadoServidor? estadoServidor,
+    String? rutaServidor,
     String? mensaje,
   }) =>
       DocumentoGenerado(
@@ -50,8 +53,8 @@ class DocumentoGenerado {
         semana: semana,
         generadoEn: generadoEn,
         rutaLocal: rutaLocal,
-        estadoDrive: estadoDrive ?? this.estadoDrive,
-        driveUrl: driveUrl ?? this.driveUrl,
+        estadoServidor: estadoServidor ?? this.estadoServidor,
+        rutaServidor: rutaServidor ?? this.rutaServidor,
         mensaje: mensaje ?? this.mensaje,
       );
 
@@ -61,9 +64,9 @@ class DocumentoGenerado {
         'laboratorioId': laboratorioId,
         'semana': semana,
         'generadoEn': generadoEn.toIso8601String(),
-        'estadoDrive': estadoDrive.name,
+        'estadoServidor': estadoServidor.name,
         'rutaLocal': rutaLocal,
-        'driveUrl': driveUrl,
+        'rutaServidor': rutaServidor,
         'mensaje': mensaje,
       };
 
@@ -74,9 +77,13 @@ class DocumentoGenerado {
         laboratorioId: j['laboratorioId'] as String,
         semana: j['semana'] as int?,
         generadoEn: DateTime.parse(j['generadoEn'] as String),
-        estadoDrive: EstadoDrive.values.byName(j['estadoDrive'] as String),
+        // Los guardados antes del cambio (cuando se subían a Drive) quedan
+        // pendientes para que "Reintentar" los mande al servidor.
+        estadoServidor: j['estadoServidor'] is String
+            ? EstadoServidor.values.byName(j['estadoServidor'] as String)
+            : EstadoServidor.pendiente,
         rutaLocal: j['rutaLocal'] as String?,
-        driveUrl: j['driveUrl'] as String?,
+        rutaServidor: j['rutaServidor'] as String?,
         mensaje: j['mensaje'] as String? ?? '',
       );
 }

@@ -7,7 +7,7 @@ import '../models/documento_generado.dart';
 import 'documentos_service.dart';
 
 /// Al terminar cada semana (viernes 18:00) genera el AF-RG-02 de cada
-/// laboratorio con las casillas vacías tachadas y lo sube a Drive.
+/// laboratorio con las casillas vacías tachadas y lo manda al servidor.
 /// Al terminar la semana 15 genera el AF-RG-01 final de cada laboratorio.
 /// Si la app estuvo apagada, se pone al corriente al abrirla.
 class CierreSemanalService {

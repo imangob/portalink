@@ -3,11 +3,13 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
-/// Guarda el PDF en Descargas/UPJR Laboratorios/<subcarpeta>. Si la
-/// plataforma no permite Descargas, usa la carpeta de documentos de la app.
+/// Guarda el PDF en `Descargas/UPJR Laboratorios/<carpeta>` con la misma
+/// organización que el servidor (Cuatrimestre/Carrera/Laboratorio/AF-RG-0X).
+/// Si la plataforma no permite Descargas, usa la carpeta de documentos de la
+/// app.
 Future<String> guardarPdfLocal(
   Uint8List bytes, {
-  required String subcarpeta,
+  required List<String> carpeta,
   required String nombreArchivo,
 }) async {
   final candidatas = <Directory>[];
@@ -23,7 +25,8 @@ Future<String> guardarPdfLocal(
   Object? ultimoError;
   for (final base in candidatas) {
     try {
-      final dir = Directory('${base.path}${sep}UPJR Laboratorios$sep$subcarpeta');
+      final dir = Directory(
+          [base.path, 'UPJR Laboratorios', ...carpeta].join(sep));
       await dir.create(recursive: true);
       final archivo = File('${dir.path}$sep$nombreArchivo');
       await archivo.writeAsBytes(bytes, flush: true);

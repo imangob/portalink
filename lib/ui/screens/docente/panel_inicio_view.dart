@@ -336,7 +336,7 @@ class _AccesosRapidos extends StatelessWidget {
       (Seccion.horario, 'Consulta el horario de los laboratorios de tu carrera.'),
       (Seccion.registro, 'Revisa las casillas de la semana y los KPIs.'),
       (Seccion.estudiantado, 'Captura cuántos estudiantes atendiste.'),
-      (Seccion.documentos, 'PDF generados y su estado en Drive.'),
+      (Seccion.documentos, 'PDF generados y su estado en el servidor.'),
     ];
     return Panel(
       titulo: 'Accesos rápidos',

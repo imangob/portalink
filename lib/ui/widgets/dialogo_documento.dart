@@ -8,18 +8,18 @@ import '../../models/documento_generado.dart';
 import '../../state/app_controller.dart';
 import '../screens/pdf/vista_previa_pdf_screen.dart';
 
-Color colorEstadoDrive(EstadoDrive e) => switch (e) {
-      EstadoDrive.subido => AppColors.exito,
-      EstadoDrive.pendiente => AppColors.azul,
-      EstadoDrive.sinConfigurar => AppColors.naranja,
-      EstadoDrive.error => AppColors.error,
+Color colorEstadoServidor(EstadoServidor e) => switch (e) {
+      EstadoServidor.subido => AppColors.exito,
+      EstadoServidor.pendiente => AppColors.azul,
+      EstadoServidor.sinConfigurar => AppColors.naranja,
+      EstadoServidor.error => AppColors.error,
     };
 
-IconData iconoEstadoDrive(EstadoDrive e) => switch (e) {
-      EstadoDrive.subido => Icons.cloud_done,
-      EstadoDrive.pendiente => Icons.cloud_upload,
-      EstadoDrive.sinConfigurar => Icons.cloud_off,
-      EstadoDrive.error => Icons.error_outline,
+IconData iconoEstadoServidor(EstadoServidor e) => switch (e) {
+      EstadoServidor.subido => Icons.cloud_done,
+      EstadoServidor.pendiente => Icons.cloud_upload,
+      EstadoServidor.sinConfigurar => Icons.cloud_off,
+      EstadoServidor.error => Icons.error_outline,
     };
 
 /// Abre la vista previa de un documento ya generado.
@@ -44,7 +44,7 @@ Future<void> mostrarDialogoDocumento(
 }) {
   final c = context.read<AppController>();
   final lab = c.catalogo.laboratorio(doc.laboratorioId);
-  final color = colorEstadoDrive(doc.estadoDrive);
+  final color = colorEstadoServidor(doc.estadoServidor);
 
   return showDialog<void>(
     context: context,
@@ -71,11 +71,11 @@ Future<void> mostrarDialogoDocumento(
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(iconoEstadoDrive(doc.estadoDrive), color: color),
+                  Icon(iconoEstadoServidor(doc.estadoServidor), color: color),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      doc.estadoDrive.texto,
+                      doc.estadoServidor.texto,
                       style:
                           TextStyle(color: color, fontWeight: FontWeight.w700),
                     ),
@@ -89,21 +89,22 @@ Future<void> mostrarDialogoDocumento(
                       style: const TextStyle(
                           fontSize: 12, color: AppColors.gris)),
                 ),
-              if (doc.driveUrl != null)
+              if (doc.rutaServidor != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(
                     children: [
                       Expanded(
-                        child: SelectableText(doc.driveUrl!,
+                        child: SelectableText(
+                            'En el servidor: ${doc.rutaServidor}',
                             style: const TextStyle(
                                 fontSize: 12, color: AppColors.azul)),
                       ),
                       IconButton(
-                        tooltip: 'Copiar enlace',
+                        tooltip: 'Copiar ruta',
                         icon: const Icon(Icons.copy, size: 18),
                         onPressed: () => Clipboard.setData(
-                            ClipboardData(text: doc.driveUrl!)),
+                            ClipboardData(text: doc.rutaServidor!)),
                       ),
                     ],
                   ),

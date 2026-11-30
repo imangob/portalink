@@ -74,7 +74,7 @@ class _HorarioLaboratorioScreenState extends State<HorarioLaboratorioScreen> {
               FilledButton.icon(
                 onPressed: _publicando ? null : () => _publicar(lab),
                 icon: const Icon(Icons.cloud_upload),
-                label: const Text('Descargar y subir a Drive'),
+                label: const Text('Descargar y guardar en el servidor'),
               ),
             ],
             child: Column(
