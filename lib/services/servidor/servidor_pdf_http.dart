@@ -15,7 +15,8 @@ class ServidorPdfHttp implements ServidorPdfService {
     http.Client? cliente,
   }) : _cliente = cliente ?? http.Client();
 
-  /// p. ej. 'http://192.168.1.10:8080'
+  /// p. ej. 'http://192.168.1.10:8080', o '/' cuando la app y el servidor
+  /// se sirven desde la misma dirección (Docker con Nginx).
   final String url;
   final String token;
   final http.Client _cliente;
@@ -23,8 +24,14 @@ class ServidorPdfHttp implements ServidorPdfService {
   @override
   bool get configurado => url.trim().isNotEmpty;
 
-  Uri _uri(String ruta) =>
-      Uri.parse('${url.trim().replaceAll(RegExp(r'/+$'), '')}$ruta');
+  Uri _uri(String ruta) {
+    final base = url.trim().replaceAll(RegExp(r'/+$'), '');
+    // Dirección relativa ('/'): misma página desde donde se abrió la app.
+    if (base.isEmpty || base.startsWith('/')) {
+      return Uri.base.resolve('$base$ruta');
+    }
+    return Uri.parse('$base$ruta');
+  }
 
   Map<String, String> get _cabeceras => {
         'Content-Type': 'application/json; charset=utf-8',

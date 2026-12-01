@@ -1,0 +1,46 @@
+# Portalink en Docker.
+#   1. cp .env.ejemplo .env      (y edita los valores)
+#   2. docker compose up -d --build
+#   3. Abre http://<ip-del-servidor>/
+name: portalink
+
+services:
+  # App web (Flutter) + Nginx. Es lo único que se publica hacia la red.
+  web:
+    build:
+      context: .
+      args:
+        PORTALINK_TOKEN: ${PORTALINK_TOKEN:-}
+    ports:
+      - "${PORTALINK_PUERTO_WEB:-80}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # Servidor que guarda los PDF en Cuatrimestre/Carrera/Laboratorio/AF-RG-0X.
+  # Solo se llega a él a través de Nginx (/api).
+  api:
+    build: ./servidor
+    environment:
+      PORTALINK_TOKEN: ${PORTALINK_TOKEN:-}
+      PORTALINK_DOCUMENTOS: /documentos
+    volumes:
+      # Carpeta del Ubuntu donde quedan los PDF (no se borra al actualizar).
+      - ${PORTALINK_DOCUMENTOS_HOST:-./documentos}:/documentos
+    restart: unless-stopped
+
+  # PostgreSQL para cuando se conecte la base de datos. No arranca a menos
+  # que se pida:  docker compose --profile db up -d
+  db:
+    image: postgres:16-alpine
+    profiles: ["db"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-portalink}
+      POSTGRES_USER: ${POSTGRES_USER:-portalink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  datos_postgres:

@@ -1,0 +1,9 @@
+# Solo se manda a Docker lo necesario para compilar la app web.
+*
+!lib/
+!assets/
+!web/
+!pubspec.yaml
+!pubspec.lock
+!analysis_options.yaml
+!docker/

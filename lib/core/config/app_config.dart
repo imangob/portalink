@@ -14,6 +14,8 @@ class AppConfig {
   //   flutter run -d chrome \
   //     --dart-define=PORTALINK_SERVIDOR=http://192.168.1.10:8080 \
   //     --dart-define=PORTALINK_TOKEN=el-mismo-token-del-servidor
+  // En Docker se compila con PORTALINK_SERVIDOR=/ (Nginx manda /api al
+  // servidor), así funciona con cualquier IP o dominio.
   static const String servidorUrl = String.fromEnvironment(
     'PORTALINK_SERVIDOR',
     defaultValue: 'http://localhost:8080',

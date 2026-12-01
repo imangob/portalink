@@ -84,6 +84,24 @@ void main() {
         '%PDF-1.4');
   });
 
+  test('Con dirección "/" usa la misma página (Docker + Nginx)', () async {
+    late http.Request enviada;
+    final servidor = ServidorPdfHttp(
+      url: '/',
+      cliente: MockClient((req) async {
+        enviada = req;
+        return http.Response(jsonEncode({'ok': true}), 200);
+      }),
+    );
+    await servidor.guardarPdf(
+      bytes: Uint8List(0),
+      nombreArchivo: 'c.pdf',
+      carpeta: ['a'],
+    );
+    expect(enviada.url.path, '/api/documentos');
+    expect(enviada.url.hasScheme, isTrue);
+  });
+
   test('Si el servidor no responde, el PDF queda con error para reintentar',
       () async {
     final servidor = ServidorPdfHttp(

@@ -229,7 +229,64 @@ responde, los PDF se quedan en `Descargas/UPJR Laboratorios/` (con la misma
 organización de carpetas) y aparecen como pendientes en *Documentos*, donde
 se pueden reintentar.
 
-## 7. Probar sin ESP32
+## 7. Instalar en Ubuntu Server con Docker
+
+Con Docker no hace falta instalar Flutter, Dart ni ningún editor en el
+servidor: todo se compila dentro de los contenedores.
+
+| Contenedor | Qué hace |
+|---|---|
+| `web` | Nginx con la app compilada para web. Manda `/api` al contenedor `api`. Es lo único que se abre hacia la red. |
+| `api` | Servidor que guarda los PDF (carpeta `servidor/`). |
+| `db` | PostgreSQL 16 para cuando se conecte la base de datos. **No arranca** si no se pide. |
+
+Archivos: `Dockerfile` (app web), `servidor/Dockerfile`, `docker/nginx.conf`,
+`docker-compose.yml` y `.env.ejemplo`.
+
+### Primera vez
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2 git
+sudo usermod -aG docker $USER      # luego cierra sesión y vuelve a entrar
+git clone https://github.com/imangob/portalink.git
+cd portalink
+cp .env.ejemplo .env
+nano .env                          # cambia el token y revisa la carpeta de PDF
+sudo mkdir -p /srv/portalink/documentos
+docker compose up -d --build
+```
+
+La primera construcción tarda varios minutos (descarga Flutter dentro del
+contenedor). Después abre `http://<ip-del-servidor>/` desde cualquier equipo de
+la red. Si el servidor tiene cortafuegos: `sudo ufw allow 80/tcp`.
+
+Los PDF quedan en `/srv/portalink/documentos/` del Ubuntu, con la organización
+de la sección 6. Esa carpeta no se borra al actualizar ni al reiniciar los
+contenedores, así que es la que hay que respaldar.
+
+### Comandos útiles
+
+```bash
+docker compose ps                  # ¿están corriendo?
+docker compose logs -f api         # ver qué PDF llegan
+git pull && docker compose up -d --build   # actualizar a la versión nueva
+docker compose down                # apagar (los PDF se quedan)
+docker compose --profile db up -d  # arrancar también PostgreSQL
+```
+
+Notas:
+
+- Los contenedores arrancan solos cuando se reinicia el servidor
+  (`restart: unless-stopped`).
+- El token (`PORTALINK_TOKEN`) se compila dentro de la app web, así que no es
+  una contraseña secreta: solo evita que otros programas de la red guarden
+  archivos sin conocerlo. Si lo cambias, vuelve a ejecutar
+  `docker compose up -d --build`.
+- El `Dockerfile` de la app usa Flutter para Linux x86_64 (la mayoría de los
+  servidores). En un servidor ARM habría que cambiar esa etapa.
+
+## 8. Probar sin ESP32
 
 Con `modoPruebas = true` aparece la sección **Pruebas**:
 
@@ -245,7 +302,7 @@ Con `modoPruebas = true` aparece la sección **Pruebas**:
 Un lector RFID **USB** (de los que "escriben" el número y dan Enter) ya
 funciona: conéctalo y pasa la tarjeta en la pantalla de acceso.
 
-## 8. Pendientes (siguiente etapa)
+## 9. Pendientes (siguiente etapa)
 
 - **Base de datos**: implementar `CatalogoRepository`, `ReservaRepository`,
   `SesionRepository` y `DocumentoRepository` remotos con la misma interfaz y
