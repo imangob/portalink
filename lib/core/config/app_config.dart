@@ -9,14 +9,18 @@ class AppConfig {
   static const int toleranciaEntradaMin = 15;
   static const int horasDisponiblesPorDia = 13;
 
-  // Google Drive
-  static const String driveWebAppUrl =
-      'https://script.google.com/macros/s/AKfycbwMnqcTL5Ke8a6bdWB1J8X56KsM6zljwRV26pAK-1xKhOfrn2di5t22439hssbrUo8vbg/exec';
+  // Servidor donde se guardan todos los PDF (carpeta servidor/ del repo).
+  // Se cambian al ejecutar o compilar, sin tocar el código:
+  //   flutter run -d chrome \
+  //     --dart-define=PORTALINK_SERVIDOR=http://192.168.1.10:8080 \
+  //     --dart-define=PORTALINK_TOKEN=el-mismo-token-del-servidor
+  static const String servidorUrl = String.fromEnvironment(
+    'PORTALINK_SERVIDOR',
+    defaultValue: 'http://localhost:8080',
+  );
 
-  /// Debe ser igual a TOKEN en Code.gs.
-  static const String driveToken = 'portalink';
-  static const String carpetaDriveAfRg01 = 'AF-RG-01 Horarios de laboratorio';
-  static const String carpetaDriveAfRg02 = 'AF-RG-02 Registro semanal';
+  /// Debe ser igual a PORTALINK_TOKEN del servidor.
+  static const String servidorToken = String.fromEnvironment('PORTALINK_TOKEN');
   static const String elaboradoNombre = '';
   static const String elaboradoPuesto = 'Responsable de laboratorio';
   static const String aprobadoNombre = '';

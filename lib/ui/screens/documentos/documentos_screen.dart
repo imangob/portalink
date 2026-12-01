@@ -10,7 +10,7 @@ import '../../widgets/dialogo_documento.dart';
 import '../../widgets/panel.dart';
 
 /// Historial de PDF (AF-RG-01 y AF-RG-02) de los laboratorios de la carrera,
-/// con su estado en Google Drive.
+/// con su estado en el servidor.
 class DocumentosScreen extends StatefulWidget {
   const DocumentosScreen({super.key});
 
@@ -29,8 +29,8 @@ class _DocumentosScreenState extends State<DocumentosScreen> {
     setState(() => _reintentando = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(n == 0
-          ? 'No se pudo subir ningún archivo. Revisa la conexión y la configuración de Drive.'
-          : 'Se subieron $n archivo(s) a Drive.'),
+          ? 'No se pudo guardar ningún archivo. Revisa la conexión con el servidor.'
+          : 'Se guardaron $n archivo(s) en el servidor.'),
     ));
   }
 
@@ -43,19 +43,19 @@ class _DocumentosScreenState extends State<DocumentosScreen> {
         .where((doc) => _filtro == 'todos' || doc.tipo == _filtro)
         .toList();
     final pendientes =
-        docs.where((doc) => doc.estadoDrive != EstadoDrive.subido).length;
+        docs.where((doc) => doc.estadoServidor != EstadoServidor.subido).length;
 
     return ContenidoCentrado(
       children: [
-        if (AppConfig.driveWebAppUrl.isEmpty)
+        if (AppConfig.servidorUrl.isEmpty)
           const Panel(
-            titulo: 'Google Drive sin configurar',
+            titulo: 'Servidor sin configurar',
             icono: Icons.cloud_off,
             acento: AppColors.naranja,
             child: Text(
-              'Los PDF se guardan en el equipo y quedan pendientes de subir. '
-              'Para activarlo publica el script tools/google_apps_script/Code.gs '
-              'y pega su URL en driveWebAppUrl (lib/core/config/app_config.dart).',
+              'Los PDF se guardan en el equipo y quedan pendientes de enviar. '
+              'Ejecuta la app con --dart-define=PORTALINK_SERVIDOR=http://<ip>:8080 '
+              '(ver README).',
             ),
           ),
         Panel(
@@ -66,7 +66,7 @@ class _DocumentosScreenState extends State<DocumentosScreen> {
               FilledButton.icon(
                 onPressed: _reintentando ? null : _reintentar,
                 icon: const Icon(Icons.cloud_sync),
-                label: Text('Reintentar subida ($pendientes)'),
+                label: Text('Reintentar envío ($pendientes)'),
               ),
           ],
           child: Column(
@@ -120,10 +120,10 @@ class _DocumentosScreenState extends State<DocumentosScreen> {
                     ),
                     isThreeLine: true,
                     trailing: Tooltip(
-                      message: doc.estadoDrive.texto,
+                      message: doc.estadoServidor.texto,
                       child: Icon(
-                        iconoEstadoDrive(doc.estadoDrive),
-                        color: colorEstadoDrive(doc.estadoDrive),
+                        iconoEstadoServidor(doc.estadoServidor),
+                        color: colorEstadoServidor(doc.estadoServidor),
                       ),
                     ),
                     onTap: () => mostrarDialogoDocumento(context, doc),

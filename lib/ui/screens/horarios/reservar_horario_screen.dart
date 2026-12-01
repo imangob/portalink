@@ -16,7 +16,7 @@ import '../../widgets/selector_laboratorio.dart';
 
 /// El docente elige en el calendario los días y en la rejilla las horas en
 /// que usará el laboratorio. Al registrar se genera el AF-RG-01 en PDF, se
-/// descarga y se sube a Drive.
+/// descarga y se guarda en el servidor.
 class ReservarHorarioScreen extends StatefulWidget {
   const ReservarHorarioScreen({super.key});
 
@@ -500,7 +500,7 @@ class _PanelFormulario extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Se descarga el PDF y se sube a Drive automáticamente.',
+              'Se descarga el PDF y se guarda en el servidor automáticamente.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.gris),
             ),

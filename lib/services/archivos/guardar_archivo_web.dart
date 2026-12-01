@@ -5,7 +5,7 @@ import 'package:printing/printing.dart';
 /// En navegador el PDF se descarga con el nombre indicado.
 Future<String> guardarPdfLocal(
   Uint8List bytes, {
-  required String subcarpeta,
+  required List<String> carpeta,
   required String nombreArchivo,
 }) async {
   await Printing.sharePdf(bytes: bytes, filename: nombreArchivo);

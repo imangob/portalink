@@ -99,6 +99,9 @@ class AppController extends ChangeNotifier {
   final List<StreamSubscription<RfidEvento>> _subs = [];
   Timer? _temporizador;
 
+  /// Cuatrimestre cuyas carpetas ya se crearon en el servidor.
+  String? _carpetasListas;
+
   Future<void> iniciar() async {
     await rfid.iniciar();
     _subs.add(rfid.lecturas.listen(_alLeer));
@@ -117,12 +120,22 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> _mantenimiento() async {
+    await _prepararCarpetas();
     final cerradas = await asistencia.cerrarSesionesVencidas();
     final docs = await cierre.revisar();
     if (docs.isNotEmpty) {
       _avisos.add('Cierre automático: se generaron ${docs.length} formato(s).');
     }
     if (cerradas > 0 || docs.isNotEmpty) notifyListeners();
+  }
+
+  /// Crea en el servidor Cuatrimestre / Carrera / Laboratorio / AF-RG-0X.
+  /// Si el servidor no responde se vuelve a intentar en el siguiente
+  /// mantenimiento (cada 30 s).
+  Future<void> _prepararCarpetas() async {
+    final id = cuatrimestre.id;
+    if (_carpetasListas == id) return;
+    if (await documentos.prepararCarpetas()) _carpetasListas = id;
   }
 
   Future<void> _alLeer(RfidEvento evento) async {

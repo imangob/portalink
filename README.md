@@ -4,14 +4,14 @@ Control de acceso docente a los laboratorios de la UPJR con credencial RFID,
 selección de horarios y llenado automático de los formatos:
 
 - **AF-RG-01 Horario de laboratorio (Rev. 07)**: se genera en PDF cada vez que
-  un docente registra o libera horas; se descarga y se sube a Drive. Las
+  un docente registra o libera horas; se descarga y se guarda en el servidor. Las
   casillas sin asignar salen tachadas. Al terminar la semana 15 se genera la
   versión final de cada laboratorio.
 - **AF-RG-02 Registro de uso de horas programadas (Rev. 09)**: una hoja por
   laboratorio y por semana (1 a 15). Se llena sola al pasar la credencial
   (asignatura, docente, estudiantado y rúbrica con iniciales + hora de entrada
   y salida). Las casillas vacías se tachan al pasar la hora. El viernes a las
-  18:00 se genera el PDF de la semana, se descarga y se sube a Drive.
+  18:00 se genera el PDF de la semana, se descarga y se guarda en el servidor.
 
 La base de datos y las ESP32 se conectan después: hoy los datos se guardan en
 el equipo (`shared_preferences`) y las lecturas RFID se simulan o llegan de un
@@ -48,7 +48,7 @@ cd lab_access_upjr
 # Crea las carpetas de plataforma (web, macos, android, windows) sin tocar lib/
 flutter create --org mx.edu.upjr --project-name lab_access_upjr --platforms=web,macos,android,windows .
 flutter pub get
-flutter test          # 3 pruebas de horarios, semanas y tachado
+flutter test          # pruebas de horarios, semanas, tachado y carpetas
 flutter run -d chrome # o: flutter run -d macos
 ```
 
@@ -65,7 +65,7 @@ agrega dentro de `<dict>`:
 <true/>
 ```
 
-Sin esto la app no puede subir a Drive ni guardar en Descargas.
+Sin esto la app no puede enviar los PDF al servidor ni guardar en Descargas.
 
 ### Permiso en Android
 En `android/app/src/main/AndroidManifest.xml`, antes de `<application`:
@@ -85,7 +85,7 @@ En `android/app/src/main/AndroidManifest.xml`, antes de `<application`:
 | `pdf` | Dibuja el AF-RG-01 y el AF-RG-02 igual que los Excel |
 | `printing` | Vista previa, impresión y descarga del PDF (en web) |
 | `path_provider` | Carpeta de Descargas donde se guardan los PDF |
-| `http` | Envío de los PDF a Google Drive |
+| `http` | Envío de los PDF al servidor de Portalink |
 
 `flutter pub get` las descarga todas. Si las quisieras agregar a mano:
 
@@ -105,12 +105,12 @@ lab_access_upjr/
 ├── analysis_options.yaml
 ├── assets/images/encabezado_upjr.png      # encabezado tomado de los formatos
 ├── test/widget_test.dart
-├── tools/google_apps_script/Code.gs       # recibe los PDF y los guarda en Drive
+├── servidor/                             # servidor Dart que guarda los PDF en carpetas
 └── lib/
     ├── main.dart                          # arma servicios y arranca la app
     ├── app.dart                           # MaterialApp, lector RFID global, avisos
     ├── core/
-    │   ├── config/app_config.dart         # Drive, modo pruebas, firmas, lector del equipo
+    │   ├── config/app_config.dart         # servidor, modo pruebas, firmas, lector del equipo
     │   ├── constants/bloques_horario.dart # 13 bloques 07:10–18:00 (fila "Cierre")
     │   ├── services/reloj.dart            # hora real o simulada
     │   ├── theme/app_colors.dart          # azules, naranja y blanco
@@ -129,7 +129,7 @@ lab_access_upjr/
     │   ├── cierre_semanal_service.dart    # cierre de cada semana y del cuatrimestre
     │   ├── documentos_service.dart        # genera PDF, guarda y sube
     │   ├── pdf/ (pdf_comun, pdf_af_rg_01, pdf_af_rg_02)
-    │   ├── drive/ (drive_service, apps_script_drive_service)
+    │   ├── servidor/ (servidor_pdf_service, servidor_pdf_http)
     │   ├── archivos/ (guardar_archivo_io / _web)
     │   ├── rfid/ (rfid_service, rfid_simulado_service, rfid_esp32_service)
     │   └── auth_service.dart
@@ -166,15 +166,68 @@ lab_access_upjr/
 6. **Estudiantado**: apartado para capturar cuántos estudiantes atendió en cada
    sesión (número o matrículas; el lector USB puede escribir las matrículas).
 7. **Cierres automáticos**: cada viernes 18:00 → AF-RG-02 de cada laboratorio
-   con casillas tachadas → descarga + Drive. Al terminar la semana 15 →
+   con casillas tachadas → descarga + servidor. Al terminar la semana 15 →
    AF-RG-01 final. Si la app estuvo apagada, se pone al corriente al abrir.
 
-## 6. Google Drive
+## 6. Servidor de documentos (PDF)
 
-Sigue las instrucciones al inicio de `tools/google_apps_script/Code.gs` y pega
-la URL `/exec` y el token en `lib/core/config/app_config.dart`. Mientras no esté
-configurado, los PDF se guardan en `Descargas/UPJR Laboratorios/` y aparecen
-como pendientes en *Documentos*, donde se pueden reintentar.
+Todos los PDF se guardan en el servidor Ubuntu. En la carpeta `servidor/` de
+este repositorio hay un pequeño servidor en Dart que los recibe. Se ordenan así
+(las carpetas del cuatrimestre se crean solas al abrir la app):
+
+```
+documentos/
+└── Septiembre - Diciembre 2026/
+    ├── Ingeniería en Tecnologías de la Información e Innovación Digital/
+    │   ├── Laboratorio de Aplicaciones Móviles/
+    │   │   ├── AF-RG-01/
+    │   │   └── AF-RG-02/
+    │   ├── Laboratorio de Electrónica/   (AF-RG-01, AF-RG-02)
+    │   ├── Laboratorio de Redes/         (AF-RG-01, AF-RG-02)
+    │   └── Laboratorio de Telemática/    (AF-RG-01, AF-RG-02)
+    └── Ingeniería en Sistemas Automotrices/
+        └── ...
+```
+
+Los nombres salen del catálogo (carreras, laboratorios y cuatrimestre), así que
+al agregar otra carrera o laboratorio su carpeta aparece sola.
+
+### Arrancar el servidor
+
+Necesita el SDK de Dart (viene incluido en Flutter).
+
+```bash
+cd servidor
+dart pub get
+PORTALINK_DOCUMENTOS=/srv/portalink/documentos \
+PORTALINK_TOKEN=un-token-largo \
+dart run bin/servidor.dart
+```
+
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `PORTALINK_DOCUMENTOS` | Carpeta raíz de los PDF | `documentos` |
+| `PORTALINK_PUERTO` | Puerto | `8080` |
+| `PORTALINK_TOKEN` | Token que debe mandar la app (vacío = sin token) | vacío |
+| `PORTALINK_ORIGEN` | Origen permitido (CORS) | `*` |
+
+Para probar que responde: `curl http://<ip>:8080/api/salud`.
+Pruebas del servidor: `cd servidor && dart test`.
+
+### Conectar la app
+
+La dirección y el token se pasan al ejecutar o compilar (no van en el código):
+
+```bash
+flutter run -d chrome \
+  --dart-define=PORTALINK_SERVIDOR=http://192.168.1.10:8080 \
+  --dart-define=PORTALINK_TOKEN=un-token-largo
+```
+
+Sin `PORTALINK_SERVIDOR` se usa `http://localhost:8080`. Si el servidor no
+responde, los PDF se quedan en `Descargas/UPJR Laboratorios/` (con la misma
+organización de carpetas) y aparecen como pendientes en *Documentos*, donde
+se pueden reintentar.
 
 ## 7. Probar sin ESP32
 
